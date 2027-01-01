@@ -45,3 +45,14 @@ if __name__ == '__main__':
     for filtro in (todas, resena, editor):
         resultados = db.aggregate([{'$documents': ejemplos}, {'$match': filtro}])
         print('Ejemplo de la guía:', [fila['titulo'] for fila in resultados])
+
+    # 11. Ordenamiento, saltos, límites y conteo
+    # El _id desempata libros del mismo año para mantener un orden estable.
+    orden = [('anio', -1), ('_id', 1)]
+    pagina = libros.find({}, {'titulo': 1, 'anio': 1}).sort(orden).skip(2).limit(5)
+    print('Posiciones 3 a 7 por año descendente')
+    for doc in pagina:
+        print(doc['titulo'], doc['anio'])
+
+    cantidad = libros.count_documents({'anio': {'$gte': 1900}})
+    print('Fichas publicadas desde 1900:', cantidad)
