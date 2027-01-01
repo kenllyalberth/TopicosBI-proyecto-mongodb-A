@@ -1,9 +1,10 @@
 pipeline {
     agent {
-    label 'mongodb-python'
+        label 'mongodb-python'
     }
 
     environment {
+        MONGODB_DESTINO = 'local'
         MONGODB_URI = 'mongodb://localhost:27017'
         MONGODB_NAME = 'biblioteca27'
     }
