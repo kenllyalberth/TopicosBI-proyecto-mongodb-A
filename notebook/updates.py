@@ -1,51 +1,38 @@
-# notebook/updates.py
-from connect import db
+"""Aplicar los cambios del apartado 7 a las fichas de la guía."""
 from pymongo import UpdateOne
 
-libros = db.libros
+from connect import db
 
-# update_one: aumentar stock en 1 para un titulo
-# res = libros.update_one(
-#     {'titulo': 'Don Quijote'},
-#     {'$inc': {'stock': 1}}
-# )
 
-# print(res.matched_count, res.modified_count)
+def actualizar(base):
+    libros = base.libros
+    original = {'titulo': 'Don Quijote', 'autor': 'Cervantes', 'anio': 1605}
+    nuevo = {**original, 'titulo': 'Don Quijote — edición nueva'}
+    if libros.count_documents(original) + libros.count_documents(nuevo) != 1:
+        raise ValueError('Se esperaba una sola ficha de Don Quijote.')
 
-# update_many: agregar campo disponible a todos los documentos
-# res2 = libros.update_many(
-#     {},
-#     {'$set': {'disponible': True}}
-# )
+    # El filtro de stock impide incrementar de nuevo si se reanuda el ejercicio.
+    res = libros.update_one({**original, 'stock': 2}, {'$inc': {'stock': 1}})
+    print('Incrementos:', res.modified_count)
 
-# print(res2.matched_count, res2.modified_count)
+    # La guía añade disponible antes de reemplazar el documento de Cervantes.
+    # Esta bandera didáctica no se usa para calcular el estado del préstamo.
+    res = libros.update_many(
+        {'titulo': {'$ne': nuevo['titulo']}, 'disponible': {'$exists': False}},
+        {'$set': {'disponible': True}}
+    )
+    print('Fichas con campo nuevo:', res.modified_count)
 
-# replace_one: reemplazar documento completo
-# nuevo = {
-#     'titulo': 'Don Quijote — edición nueva',
-#     'autor': 'Cervantes',
-#     'anio': 1605
-# }
+    res = libros.replace_one(original, nuevo)
+    print('Reemplazos:', res.modified_count)
 
-# res3 = libros.replace_one(
-#     {'titulo': 'Don Quijote'},
-#     nuevo
-# )
+    operaciones = [
+        UpdateOne({'titulo': 'La ciudad y los perros'}, {'$set': {'stock': 5}}),
+        UpdateOne(nuevo, {'$set': {'stock': 8}})
+    ]
+    lote = libros.bulk_write(operaciones)
+    print('Lote · coincidencias:', lote.matched_count, '· cambios:', lote.modified_count)
 
-# print(res3.matched_count, res3.modified_count)
 
-# Bulk write (varios updates)
-operations = [
-    UpdateOne(
-        {'titulo': 'La ciudad y los perros'},
-        {'$set': {'stock': 5}}
-    ),
-    UpdateOne(
-        {'titulo': 'Don Quijote — edición nueva'},
-        {'$set': {'stock': 8}}
-    ),
-]
-
-resultado = libros.bulk_write(operations)
-
-print(resultado.matched_count, resultado.modified_count)
+if __name__ == '__main__':
+    actualizar(db)

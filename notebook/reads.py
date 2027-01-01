@@ -24,8 +24,7 @@ for doc in libros.find({'anio': {'$gte': 1950}}):
 # Buscar por ObjectId
 print("\n--- BUSQUEDA POR OBJECTID ---")
 
-_example_id = ObjectId('6b37019cb32f6121a5f11394')
-
-documento = libros.find_one({'_id': _example_id})
-
-print(documento)
+ejemplo = libros.find_one({'titulo': 'Cien años de soledad', 'categorias': 'novela'})
+if ejemplo:
+    identificador = str(ejemplo['_id'])
+    print(libros.find_one({'_id': ObjectId(identificador)}))
