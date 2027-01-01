@@ -70,15 +70,36 @@ python -m pytest -v
 
 Abre el [notebook](notebook/tutorial_mongodb.ipynb), selecciona el kernel de `myenv` y ejecuta las celdas en orden. La inserción de ejemplo usa una colección temporal que se elimina al terminar.
 
-## Conexión opcional a MongoDB Atlas
+## MongoDB Atlas y validación del catálogo
 
-Guarda la URI del clúster únicamente en `MONGODB_URI_ATLAS` dentro del archivo privado `.env`. Usa un usuario con acceso a la base de práctica y autoriza la IP del equipo en Atlas. Para comprobar la conexión sin cargar datos, ejecuta:
+El laboratorio usa dos bases independientes llamadas `biblioteca27`. Atlas conserva la muestra inicial. En local se realizaron las actualizaciones del apartado 7, incluido el reemplazo de *Don Quijote* por la nueva edición. Los cambios locales no se sincronizan automáticamente con Atlas.
+
+| Entorno | Fichas | Títulos distintos | Editores | Pruebas aprobadas |
+|---|---:|---:|---:|---:|
+| MongoDB local · Jenkins #2 | 23 | 22 | 4 | 6 de 6 |
+| MongoDB Atlas · PyMongo | 23 | 22 | 4 | 4 de 4 |
+
+Las cuatro pruebas de lectura en Atlas comprobaron la conexión, la existencia de la colección `libros`, el total de fichas y las dos coincidencias de Gabriel García Márquez. Además, al comparar con la [muestra JSON](data/sample_data.json), se verificó que cada una de las cuatro fichas con editorial enlaza con un único editor.
+
+### Repetir la verificación desde Git Bash
+
+Guarda la URI del clúster en `MONGODB_URI_ATLAS` dentro del archivo privado `.env`. Autoriza la IP del equipo en Atlas y usa un usuario con acceso a la base de práctica. Mantén `MONGODB_DESTINO=local` como valor predeterminado. Cada comando siguiente selecciona Atlas solo durante su ejecución.
 
 ```bash
 MONGODB_DESTINO=atlas python notebook/connect.py
 ```
 
-La selección se limita a ese comando. La plantilla usa `MONGODB_DESTINO=local`, `MONGODB_URI=mongodb://localhost:27017` y `MONGODB_NAME=biblioteca27`. Git excluye `.env` y `myenv/`.
+Para preparar una base de práctica vacía en Atlas, carga la muestra una vez. Si ya contiene los datos, pasa directamente a las pruebas.
+
+```bash
+MONGODB_DESTINO=atlas python notebook/inserts.py
+```
+
+Para comprobar el catálogo sin modificar documentos, ejecuta las pruebas de lectura.
+
+```bash
+MONGODB_DESTINO=atlas python -m pytest -v notebook/test_mongodb.py
+```
 
 ## Integración continua con Jenkins
 
